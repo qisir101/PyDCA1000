@@ -1,0 +1,54 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE and assistant state
+.vscode/
+.claude/
+.traces/
+
+# Runtime-generated settings and logs
+settings.json
+src/bin/CLI_LogFile.txt
+capture_log_*.txt
+*.log
+
+# TI DCA1000 runtime binaries are supplied locally by each user
+src/bin/*
+!src/bin/README.md
+
+# TI/user-local radar and DCA1000 configuration files
+# The public repository does not redistribute TI example CFG/JSON files.
+chirp_configs/*.cfg
+chirp_configs/*.json
+!chirp_configs/README.md
+!chirp_configs/.gitkeep
+
+# PyInstaller output
+build/
+dist/
+*.spec
+!build.spec
+
+# Captured data
+data/*
+!data/.gitkeep
+*.bin
+*.csv
+
+# Local reference copies not intended for redistribution
+matlab_src/
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+desktop.ini

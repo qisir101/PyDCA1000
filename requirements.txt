@@ -1,0 +1,8 @@
+# Runtime dependencies for PyDCA1000
+# Python 3.10 or later is required.
+
+PySide6>=6.5,<7
+pyserial>=3.5,<4
+
+# Optional build dependency:
+#   pip install pyinstaller
