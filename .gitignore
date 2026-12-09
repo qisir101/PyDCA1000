@@ -11,27 +11,42 @@ __pycache__/
 venv/
 env/
 
+# Local agent and task artifacts
+/AGENTS.md
+/task_runs/
+
 # IDE and assistant state
 .vscode/
 .claude/
 .traces/
 
-# Runtime-generated settings and logs
-settings.json
+# Local settings and generated runtime files
+/settings.json
+/configs/settings.json
+/configs/datacard_current.json
 src/bin/CLI_LogFile.txt
 capture_log_*.txt
 *.log
 
-# TI DCA1000 runtime binaries are supplied locally by each user
-src/bin/*
-!src/bin/README.md
+# DCA1000 CLI runtime files (third-party components; see licenses/)
+/src/bin/*
+!/src/bin/README.md
+!/src/bin/DCA1000EVM_CLI_Control.exe
+!/src/bin/DCA1000EVM_CLI_Record.exe
+!/src/bin/RF_API.dll
+!/src/bin/libgcc_s_dw2-1.dll
+!/src/bin/libstdc++-6.dll
+!/src/bin/libwinpthread-1.dll
 
-# TI/user-local radar and DCA1000 configuration files
-# The public repository does not redistribute TI example CFG/JSON files.
-chirp_configs/*.cfg
-chirp_configs/*.json
-!chirp_configs/README.md
-!chirp_configs/.gitkeep
+# Local configuration files; allow only approved public examples
+/configs/*
+!/configs/README.md
+!/configs/.gitkeep
+!/configs/IWR6843ISK-ODS_demo.cfg
+!/configs/DCA1000EVM_demo.json
+
+# Legacy local configuration directory (if still present)
+/chirp_configs/
 
 # PyInstaller output
 build/

@@ -16,6 +16,8 @@ from pathlib import Path
 
 import serial
 
+from src.i18n import tr
+
 
 _UNSUPPORTED_COMMANDS = {
     "dynamicRACfarCfg",
@@ -44,6 +46,7 @@ def send_chirp_config(
     low_power: bool = False,
     log_fn=None,
     error_fn=None,
+    lang: str | None = None,
 ) -> bool:
     """
     通过 UART 发送 chirp .cfg 配置到 TI mmWave 雷达。
@@ -55,6 +58,7 @@ def send_chirp_config(
         low_power:  是否低功耗设备 (决定行终止符)
         log_fn:     日志回调 (可选)
         error_fn:   错误回调 (可选)
+        lang:       日志显示语言 (可选，默认使用当前界面语言)
 
     返回:
         True 成功, False 失败
@@ -62,14 +66,14 @@ def send_chirp_config(
     cfg_path = Path(cfg_path)
     if not cfg_path.exists():
         if error_fn:
-            error_fn(f"Chirp 配置文件不存在: {cfg_path}")
+            error_fn(tr("uart.cfg_not_found", lang=lang, path=cfg_path))
         return False
 
     port_name = f"COM{com_port}"
     terminator = "\r\n" if low_power else "\n"
 
     if log_fn:
-        log_fn(f"[UART] 打开 {port_name} @ {baudrate} baud")
+        log_fn(tr("uart.open_port", lang=lang, port=port_name, baudrate=baudrate))
 
     try:
         ser = serial.Serial(
@@ -84,7 +88,7 @@ def send_chirp_config(
         ser.reset_output_buffer()
     except serial.SerialException as e:
         if error_fn:
-            error_fn(f"无法打开串口 {port_name}: {e}")
+            error_fn(tr("uart.open_failed", lang=lang, port=port_name, error=e))
         return False
 
     current_baudrate = baudrate
@@ -114,12 +118,16 @@ def send_chirp_config(
                     new_baud = int(tokens[1])
                 except ValueError:
                     if error_fn:
-                        error_fn(f"第 {line_num} 行: 无效波特率 {tokens[1]}")
+                        error_fn(
+                            tr("uart.invalid_baudrate", lang=lang, line=line_num, value=tokens[1])
+                        )
                     success = False
                     break
 
                 if log_fn:
-                    log_fn(f"[UART] 切换波特率: {current_baudrate} → {new_baud}")
+                    log_fn(
+                        tr("uart.switch_baudrate", lang=lang, old=current_baudrate, new=new_baud)
+                    )
 
                 ser.close()
                 time.sleep(0.5)
@@ -136,7 +144,7 @@ def send_chirp_config(
                     ser.reset_output_buffer()
                 except serial.SerialException as e:
                     if error_fn:
-                        error_fn(f"切换波特率后无法重新打开串口: {e}")
+                        error_fn(tr("uart.reopen_failed", lang=lang, error=e))
                     success = False
                     break
 
@@ -160,13 +168,23 @@ def send_chirp_config(
                     break
                 elif "Error" in response:
                     if error_fn:
-                        error_fn(f"第 {line_num} 行 [{cmd}]: {response}")
+                        error_fn(
+                            tr("uart.line_error", lang=lang, line=line_num, cmd=cmd, response=response)
+                        )
                     success = False
                     break
                 elif "not recognized" in response:
                     # 命令不被识别，终止执行
                     if error_fn:
-                        error_fn(f"第 {line_num} 行 [{cmd}]: 命令不被识别 - {response}")
+                        error_fn(
+                            tr(
+                                "uart.cmd_not_recognized",
+                                lang=lang,
+                                line=line_num,
+                                cmd=cmd,
+                                response=response,
+                            )
+                        )
                     success = False
                     break
                 elif "Debug:" in response:
@@ -182,13 +200,13 @@ def send_chirp_config(
 
     except Exception as e:
         if error_fn:
-            error_fn(f"UART 发送异常: {e}")
+            error_fn(tr("uart.exception", lang=lang, error=e))
         success = False
     finally:
         if ser.is_open:
             ser.close()
         if log_fn:
-            log_fn("[UART] 串口已关闭")
+            log_fn(tr("uart.port_closed", lang=lang))
 
     return success
 

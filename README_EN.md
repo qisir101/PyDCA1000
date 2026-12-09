@@ -2,190 +2,67 @@
 
 English | [中文](README.md)
 
-PyDCA1000 is a Windows-oriented Python/PySide6 GUI for capturing raw ADC data from TI mmWave radar devices through the **TI DCA1000EVM**. It invokes a locally obtained TI DCA1000 CLI and sends radar `.cfg` commands over UART.
+PyDCA1000 is a lightweight Windows x64 GUI tool for capturing raw ADC data from TI mmWave radar boards via **TI DCA1000EVM**, built with Python/PySide6 and the TI DCA1000 CLI. It features instant Chinese/English UI switching and a standalone no-hardware ADC parser demo.
 
-> This repository does not redistribute TI executables, DLLs, official PDF documentation, or TI example configuration files. Before running the application, obtain the required contents for `src/bin/` and `chirp_configs/` from the official TI Radar Toolbox. See [Dependency Setup, Configuration, Running, and Building](docs/INSTALL_AND_BUILD.md).
+![PyDCA1000 Main Window](docs/images/pydca1000_gui_en.png)
 
-## Features
+## 1. Windows Portable Release
 
-- PySide6 GUI with high-DPI support.
-- Asynchronous capture workflow implemented with `QThread`.
-- UART transmission of radar chirp configuration files.
-- Manual-stop and duration-based capture modes.
-- Automatic output-prefix incrementing to prevent ADC data overwrite.
-- PyInstaller configuration for a Windows one-folder distribution.
+- Download entry: Once published, the Windows portable archive will be available on [GitHub Releases](https://github.com/qisir101/PyDCA1000/releases).
 
-## Verified Scope
+After extracting the complete Windows x64 ZIP archive, users can run `PyDCA1000.exe` and `ADC_Demo.exe` without installing Python, Conda, MATLAB Runtime, or PyInstaller.
 
-The project has currently been tested only with:
+## 2. Quick Start (Portable Capture)
 
-- Windows 10/11
-- IWR6843-family radar boards
-- DCA1000EVM
-- DCA1000 CLI distributed with TI Radar Toolbox `4.00.00.05`
+1. Download and **fully extract** the Windows x64 ZIP into a writable directory (keep both EXEs together with `_internal/` and `licenses/`; never copy only the EXEs).
+2. Prepare your hardware: flash compatible radar firmware, connect radar USB and DCA1000EVM Ethernet, set your PC Ethernet adapter to a static IP (default Host `192.168.33.30`, DCA1000 `192.168.33.180`), and check the radar UART COM port in Windows Device Manager.
+3. Double-click `PyDCA1000.exe` (switch between `简体中文` and `English` at the top right).
+4. Choose the COM port, device model (default `xWR6843/xWR1843/xWR1642`), Chirp CFG (default `_internal\configs\IWR6843ISK-ODS_demo.cfg`; leaving Custom JSON blank loads `_internal\configs\DCA1000EVM_demo.json`), output path, and recording mode (Manual Stop or Duration).
+5. Click **Start Capture**, then click **Stop Recording** or wait for the countdown to finish.
+   - DCA1000 writes `<prefix>_Raw_0.bin` (PyDCA1000 automatically increments prefixes `_1`, `_2`, ... to prevent overwriting existing captures).
+   - Default output directory is `_internal\data\` in portable builds (`data\` when running from source); logs can be exported via **Save Log**.
 
-The source contains mappings for additional device families, but those combinations have not been fully validated by the maintainer. A selectable device entry does not imply confirmed compatibility.
+> Hardware capture still requires TI radar hardware, DCA1000EVM, compatible firmware, serial drivers, and proper static IP configuration.
 
-## Quick Start
+## 3. Try Without Hardware (`ADC_Demo.exe`)
 
-### 1. Clone the repository
+Double-click `ADC_Demo.exe` in the extracted folder:
+
+1. Click **Generate 15 s Synthetic BIN & Plot**: generates a 15-second (300-frame, 19,660,800-byte) synthetic QIQI test file (explicitly synthetic, never silently overwrites existing files), parses the first 10 seconds (200 frames), and opens a 4-subplot IF figure (top 2: full physical-time overview in seconds; bottom 2: single-chirp fast-time waveform in μs).
+2. Or click **Open Existing BIN File & Plot** to inspect any local `*_Raw_0.bin` matching the demo configuration.
+
+![4-Subplot IF Signal Demo](docs/images/adc_if_4subplots.png)
+
+## 4. Features and Verified Scope
+
+| Area | Details |
+| --- | --- |
+| Capture Engine | Async DCA1000 CLI orchestration + UART `.cfg` sender; Infinite (Manual Stop) and Duration modes |
+| GUI & Settings | High-DPI PySide6 UI, instant ZH/EN switching, overwrite protection, persistent `configs/settings.json` |
+| Standalone Parser | Fixed-demo QIQI decoder (`[frame, chirp, rx, sample]`), first-10 s reader, 4-subplot IF plot |
+| Verified Hardware | **Windows 10/11 + IWR6843ISK-ODS + DCA1000EVM** (TI Radar Toolbox `4.00.00.05` CLI) |
+| Unverified Scope | Other selectable device groups (`xWRL6432/xWRL1432`, `xWRL6844`) and non-demo formats are not comprehensively hardware-tested |
+
+## 5. Run from Source
+
+Requires Python 3.10+ (verified locally with Python 3.13.13):
 
 ```powershell
-git clone <your-repository-url>
+git clone https://github.com/qisir101/PyDCA1000.git
 cd PyDCA1000
-```
-
-### 2. Create a virtual environment and install dependencies
-
-```powershell
-py -3.10 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-Python 3.10 or later is required.
-
-### 3. Add the TI DCA1000 CLI files
-
-Obtain the files from the following directory in an official TI Radar Toolbox installation:
-
-```text
-<radar_toolbox_4_00_00_05>\tools\Adc_Data_Capture_Tool_DCA1000_CLI\
-```
-
-Copy these six unmodified files into this repository's `src/bin/` directory:
-
-```text
-DCA1000EVM_CLI_Control.exe
-DCA1000EVM_CLI_Record.exe
-RF_API.dll
-libgcc_s_dw2-1.dll
-libstdc++-6.dll
-libwinpthread-1.dll
-```
-
-Official TI entry points:
-
-- [Radar Toolbox in TI Resource Explorer](https://dev.ti.com/tirex/explore/node?node=A__AEIJm0rwIeU.2P1OBWwlaA__radar_toolbox__1AslXXD__LATEST)
-- [DCA1000EVM product page](https://www.ti.com/tool/DCA1000EVM)
-
-### 4. Add the DCA1000 JSON and radar CFG files
-
-This repository does not redistribute the example JSON and CFG files bundled with TI Radar Toolbox. In an official Radar Toolbox installation, locate:
-
-```text
-<radar_toolbox_4_00_00_05>\tools\Adc_Data_Capture_Tool_DCA1000_CLI\chirp_configs\
-```
-
-Copy the files required for your radar model and firmware into:
-
-```text
-PyDCA1000\chirp_configs\
-```
-
-The current source may reference:
-
-```text
-datacard_config.json
-datacard_config_lowPower.json
-datacard_config_L6844.json
-sensor_restart.cfg
-sensor_stop.cfg
-sensor_restart_lowPower.cfg
-sensor_stop_lowPower.cfg
-```
-
-For the primarily tested `IWR6843/IWR1843/IWR1642` device group, prepare at least:
-
-```text
-chirp_configs/
-├─ datacard_config.json
-├─ sensor_restart.cfg
-├─ sensor_stop.cfg
-└─ <a chirp configuration compatible with your radar, firmware, and capture settings>.cfg
-```
-
-File roles:
-
-- `datacard_config*.json`: base DCA1000 templates. The application reads a template and patches it with values entered in the GUI;
-- `sensor_restart*.cfg` and `sensor_stop*.cfg`: radar restart and stop configurations used internally by the application;
-- other `.cfg` files: chirp configurations transmitted to the radar over UART;
-- `datacard_current.json`: a temporary runtime file generated by the application. It is not a base template, does not need to be copied from TI Radar Toolbox, and should not be committed to Git.
-
-When the Custom JSON field is empty, the application loads the default template associated with the selected device from `chirp_configs/`. Capture cannot start when the required template is missing.
-
-Treat TI example configurations as starting points only. Before capture, verify the radar model, firmware version, supported CLI commands, TX/RX settings, ADC format, chirp/frame parameters, LVDS data rate, and DCA1000 network configuration.
-
-### 5. Run from source
-
-```powershell
+python -m pip install -r requirements.txt
 python main.py
 ```
 
-The application generates the following runtime files:
+If the required DCA1000 CLI runtime files are missing from `src/bin/`, follow the [Installation and Build Guide](docs/INSTALL_AND_BUILD.md) to restore them from the official TI Radar Toolbox (or place them in `_internal/src/bin/` for the portable build). Standalone parser dependencies and PyInstaller build commands are also documented there.
 
-- `settings.json`
-- `chirp_configs/datacard_current.json`
-- `src/bin/CLI_LogFile.txt`
-- captured `.bin` data files
+## 6. Documentation and Licensing
 
-They are excluded by `.gitignore`.
+- [Installation, Source Run, and Build Guide](docs/INSTALL_AND_BUILD.md)
+- [User Guide (Capture GUI & ADC Demo)](docs/USER_GUIDE.md)
+- [Raw ADC Data Format and Parsing (QIQI)](docs/ADC_DATA_FORMAT.md)
+- [Standalone Python Parser & Synthetic Generator Guide](examples/README.md)
+- [Configuration Directory Guide](configs/README.md)
+- [Third-Party Notices and Licenses](licenses/THIRD_PARTY_NOTICES.md)
 
-## Build the Windows Executable
-
-After adding the TI files and required configuration templates:
-
-```powershell
-pip install pyinstaller
-pyinstaller --clean --noconfirm build.spec
-```
-
-The main executable is generated at:
-
-```text
-dist\PyDCA1000\PyDCA1000.exe
-```
-
-The current build uses **one-folder** mode. Distribute the entire `dist\PyDCA1000\` directory; copying only `PyDCA1000.exe` will not produce a working package.
-
-See [docs/INSTALL_AND_BUILD.md](docs/INSTALL_AND_BUILD.md) for the complete dependency, configuration, and build procedure.
-
-## Repository Layout
-
-```text
-PyDCA1000/
-├─ chirp_configs/        Radar and DCA1000 configuration files
-├─ docs/                 Architecture, workflow, setup, and build documentation
-├─ src/
-│  ├─ bin/               TI CLI and DLL files supplied locally by the user
-│  ├─ core/              Capture, UART, JSON, and settings logic
-│  └─ gui/               PySide6 GUI
-├─ build.spec            PyInstaller one-folder build specification
-├─ main.py               Application entry point
-└─ requirements.txt      Python runtime dependencies
-```
-
-## Documentation
-
-- [Dependency setup, configuration, running, and building](docs/INSTALL_AND_BUILD.md)
-- [Program architecture and CLI details](docs/PROGRAM_ARCHITECTURE.md)
-- [Project module reference](docs/PROJECT_REFERENCE.md)
-- [Capture workflow analysis](docs/WORKFLOW_ANALYSIS.md)
-
-## Known Limitations
-
-- Windows only, because the application depends on TI-provided Windows CLI executables.
-- Low-power devices and additional xWR families have not been comprehensively hardware-tested.
-- A `baudRate` line currently changes only the host-side serial-port baud rate; the command is not first transmitted to the radar.
-- When UART responses are repeatedly empty, the current implementation may continue with the next command. Review the log and capture result carefully.
-- If `start_record` produces no explicit success or failure text within five seconds, the current implementation may continue. Confirm the recorder state in the CLI log.
-- Duration-mode timing starts after the first data packet reaches the DLL, so a small timing deviation is possible.
-
-## License and Third-Party Components
-
-Project-authored source code is licensed under the [MIT License](LICENSE).
-
-TI software, TI documentation, Python dependencies, and other third-party components remain subject to their own license terms and are not covered by this project's MIT License. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-PyDCA1000 is an independent community project and is not affiliated with, sponsored by, or endorsed by Texas Instruments.
+PyDCA1000's project-authored source code is licensed under the [MIT License](LICENSE). This project uses the TI Radar Toolbox DCA1000 CLI tools and other third-party runtime libraries, each governed by its original license; see the [licenses](licenses/) directory for details. PyDCA1000 is an independently maintained open-source research tool with no official affiliation with or endorsement from Texas Instruments.
